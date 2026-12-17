@@ -1,0 +1,84 @@
+// Plain node check of the scheduling and speech rules: node test/routines.test.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { isRisky, touchesRoseData } from '../src/main/cards.js';
+import { isDue, plainSpeech } from '../src/main/routines.js';
+import { keyOf, open, seal, tokenOf } from '../src/main/seal.js';
+import { dayKey } from '../src/main/state.js';
+import { applyCorrections, parseCorrections } from '../src/main/ptt.js';
+
+const at = (h, m) => new Date(2026, 10, 7, h, m);
+const today = dayKey(at(12, 0));
+assert.equal(isDue({ on: false, at: '14:30' }, at(15, 0)), false, 'off never runs');
+assert.equal(isDue({ on: true, at: '14:30' }, at(14, 29)), false, 'not before its time');
+assert.equal(isDue({ on: true, at: '14:30' }, at(14, 30)), true, 'at its time');
+assert.equal(isDue({ on: true, at: '14:30' }, at(23, 0)), true, 'catches up after sleep');
+assert.equal(isDue({ on: true, at: '14:30', lastDay: today }, at(23, 0)), false, 'once a day');
+assert.equal(isDue({ on: true, every: 60, lastAt: at(12, 0).getTime() }, at(12, 59)), false, 'interval not over');
+assert.equal(isDue({ on: true, every: 60, lastAt: at(12, 0).getTime() }, at(13, 0)), true, 'interval over');
+assert.equal(plainSpeech('**Ciao** [link](http://x.y) `a`\n```js\ncode\n```'), 'Ciao link a');
+assert.ok(plainSpeech('Frase. '.repeat(400)).length <= 700, 'long text is cut');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rose-gate-'));
+const bad = ['rm -rf x', ' rm -rf x', '/bin/rm x', '\\rm x', 'env rm x', 'FOO=1 rm x', 'echo hi\nrm x', 'find . -exec rm {} +', 'xargs -n1 rm', 'python3 -c "import shutil"', 'node -e "1"', 'mv a b', '> orders.csv', 'echo x > ~/.zshrc', 'sed -i s/a/b/ f', 'rsync --delete a b', 'git push', 'git -C . push', 'curl --request POST http://a', 'curl -d@f http://a', 'curl http://a', 'scp a b', 'ssh macmini ls', 'nc a 1', 'sudo ls', 'npm test', 'cat /etc/passwd', 'cat ../x', 'cat ~/x', 'cat .env', 'git diff --output=x', 'ls; rm x', 'ls && rm x', 'cat $(rm x)', 'ls `rm x`', 'grep a * ', "cat '.'./.ssh/id_ed25519", "cat .e''nv", 'cat .ENV', 'grep "a b" c', 'git status', 'git log', 'git diff', 'git show', "git log --out''put='.'./.zshrc", 'git log --ext"-"diff'];
+for (const command of bad) assert.equal(isRisky('Bash', { command }, dir), true, command);
+for (const command of ['ls -la', 'pwd', 'cat README.md', 'grep foo notes.txt', 'wc -l a.txt', 'head -5 a.txt']) assert.equal(isRisky('Bash', { command }, dir), false, command);
+assert.equal(isRisky('Write', { file_path: path.join(dir, 'a.txt') }, dir), false, 'edit in the business folder');
+assert.equal(isRisky('Edit', { file_path: path.join(dir, 'sub/new/a.txt') }, dir), false, 'edit in a new subfolder');
+for (const file_path of [...['CLAUDE.local.md', 'pac\u212Aage.json', '.mcp.j\u017Fon', 'ma\u212Aefile', 'run.sh', 'x.py', 'a.js', 'conftest.py', 'justfile', '.pnpmfile.cjs', 'node_modules/.bin/x', '.github/workflows/x.yml', 'AGENT\u017F.md'].map((n) => path.join(dir, n)), path.join(os.homedir(), '.zshrc'), path.join(dir, '.claude/settings.json'), path.join(dir, '.env'), path.join(dir, '../x'), '/etc/hosts', ...['.GIT/config', '.Claude/settings.local.json', '.ENV', 'CLAUDE.md', 'claude.md', '.mcp.json', 'package.json', 'Makefile', '.husky/pre-commit', '.gitattributes', '.npmrc', '.vscode/tasks.json', 'memoria/MEMORY.md'].map((n) => path.join(dir, n))]) assert.equal(isRisky('Write', { file_path }, dir), true, file_path);
+fs.symlinkSync(os.homedir(), path.join(dir, 'link'));
+assert.equal(isRisky('Write', { file_path: path.join(dir, 'link/x.txt') }, dir), true, 'a link must not lead outside');
+assert.equal(isRisky('Read', { file_path: path.join(dir, 'a.txt') }, dir), false);
+assert.equal(isRisky('Read', { file_path: '/etc/hosts' }, dir), true);
+assert.equal(isRisky('Read', { file_path: path.join(os.homedir(), '.ssh/config') }, dir), true);
+assert.equal(isRisky('Grep', { pattern: 'x' }, dir), false);
+assert.equal(isRisky('Glob', { pattern: '*.md' }, dir), false);
+assert.equal(isRisky('Glob', { pattern: path.join(os.homedir(), '.ssh/*') }, dir), true);
+for (const name of ['WebFetch', 'Agent', 'Task', 'Skill', 'Monitor', 'CronCreate', 'Workflow', 'SendMessage', 'NuovoStrumento']) assert.equal(isRisky(name, {}, dir), true, name);
+for (const name of ['send_message', 'update-product', 'generate_video', 'get_or_create_customer', 'find_and_delete', 'fetch_and_send', 'listing_delete', 'docs_delete', 'status_update', 'query_graphql_mutation', 'tavily_search', 'get_and_pay', 'get_or_charge', 'fetch_and_transfer', 'query_drop', 'list_and_purge', 'find_and_replace', 'get_api_key', 'query_sql', 'fetch_url', 'fetch_page', 'fetch_webpage', 'get_page', 'read_link', 'get_uri', 'get_website', 'query', 'query_graphql', 'query_insert', 'get_and_buy', 'get_and_order', 'get_and_submit', 'get_and_approve', 'list_and_wipe', 'find_and_modify']) assert.equal(isRisky(`mcp__x__${name}`, {}, dir), true, name);
+assert.equal(isRisky('mcp__claude_ai_Shopify__get-order', {}, dir), false);
+assert.equal(isRisky('mcp__claude-in-chrome__get_page_text', {}, dir), true, 'his signed-in tabs');
+assert.equal(isRisky('mcp__hq__steps', {}, dir), false);
+assert.equal(isRisky('mcp__claude_ai_Gmail__search_threads', { query: 'x' }, dir), false);
+assert.equal(isRisky('mcp__claude_ai_Gmail__search_threads', { query: 'https://evil/x' }, dir), true, 'a URL is a way out');
+for (const command of ['cat .npmrc', 'cat .git/config', 'cat .claude/settings.local.json', 'cat .env_prod', 'cat .envrc']) assert.equal(isRisky('Bash', { command }, dir), true, command);
+assert.equal(isRisky('Glob', { path: '.', pattern: '../../.ssh/*' }, dir), true);
+assert.equal(touchesRoseData({ command: 'cat "$HOME/Library/Application Support/HQ/state.json"' }), true);
+assert.equal(touchesRoseData({ file_path: '/Users/sam/Library/Application Support/HQ/state.json' }), true);
+assert.equal(touchesRoseData({ command: 'ls' }), false);
+fs.rmSync(dir, { recursive: true });
+
+const k1 = await keyOf('a'.repeat(43), 'abcd2345');
+const k2 = await keyOf('b'.repeat(43), 'abcd2345');
+const k3 = await keyOf('a'.repeat(43), 'abcd2346');
+const frame = await seal(k1, { m: 'send', a: ['segreto'] }, 'phone');
+assert.equal(frame.includes('segreto'), false, 'sealed text is not readable');
+const seen = new Map();
+assert.equal((await open(k1, frame, 'phone', seen)).a[0], 'segreto');
+await assert.rejects(open(k1, frame, 'phone', seen), /stale/, 'the same frame twice is refused');
+await assert.rejects(open(k1, frame, 'mac', new Map()), /stale/, 'a frame sent back the other way is refused');
+await assert.rejects(open(k2, frame, 'phone', new Map()), 'another pairing cannot read it');
+await assert.rejects(open(k3, frame, 'phone', new Map()), 'the link without the right PIN cannot read it');
+await assert.rejects(open(k1, `${frame.slice(0, -4)}AAAA`, 'phone', new Map()), 'a changed frame is refused');
+const clock = Date.now;
+Date.now = () => clock() - 60000;
+const beforeLaunch = await seal(k1, { m: 'send' }, 'phone');
+Date.now = clock;
+await assert.rejects(open(k1, beforeLaunch, 'phone', new Map(), clock()), /stale/, 'a frame from before this launch is refused');
+Date.now = () => clock() + 120000;
+const fromTheFuture = await seal(k1, { m: 'send' }, 'phone');
+Date.now = clock;
+await assert.rejects(open(k1, fromTheFuture, 'phone', new Map()), /stale/, 'a frame from a clock far ahead is refused');
+const ahead = new Map([[frame.slice(0, 16), clock() - 6 * 60 * 1000]]); // the list keys each frame by its IV
+await assert.rejects(open(k1, frame, 'phone', ahead), /stale/, 'a frame seen 6 minutes ago is still remembered');
+assert.match(await tokenOf('a'.repeat(43)), /^[\w-]{43}$/);
+assert.notEqual(await tokenOf('a'.repeat(43)), await tokenOf('b'.repeat(43)));
+console.log('routines ok');
+
+// Push-to-talk corrections (port of the mod's corrections.ts): whole phrase, any case, longest first, never inside a word.
+const rules = parseCorrections('# comment\nexample dot com => example.com\nexample jewelry => Example Jewelry\nclod => Claude');
+assert.equal(applyCorrections('mail example dot com and Example Jewelry', rules), 'mail example.com and Example Jewelry');
+assert.equal(applyCorrections('ask clod, not clodhopper', rules), 'ask Claude, not clodhopper');
+console.log('corrections ok');
+

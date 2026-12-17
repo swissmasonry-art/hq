@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: hq-media:; font-src 'self'; media-src 'self' hq-media:; frame-src hq-media:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>HQ</title>
+<link rel="stylesheet" href="vendor/xterm.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="centerpiece.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="palette.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="centerpiece" aria-hidden="true"><canvas id="clawdCenter" width="24" height="24"></canvas></div>
+<div class="drag" aria-hidden="true"></div>
+<nav id="tabs" class="tabs" role="tablist" aria-label="Open chats"></nav>
+<div id="newMenu" class="new-menu" role="menu" aria-label="New tab" hidden></div>
+<div id="term" class="screen term-screen" hidden><div id="termHost" class="term-host"></div></div>
+<div id="effortMenu" class="effort-menu" role="menu" aria-label="Model and thinking" hidden></div>
+<div id="slashMenu" class="slash-menu" role="listbox" aria-label="Commands" hidden></div>
+<section id="autoPanel" class="auto" aria-label="Automations" hidden></section>
+<section id="mapPanel" class="auto map" aria-label="Live map" hidden></section>
+<aside id="drawer" class="drawer" aria-label="Preview" hidden></aside>
+
+<aside class="chats" aria-label="Conversations">
+  <button id="home" class="brand" type="button" aria-label="Back to the start">HQ</button>
+  <button id="newConv" class="new" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11"></path></svg>New conversation</button>
+  <input id="convSearch" class="conv-search" type="search" placeholder="Search" aria-label="Search conversations">
+  <div id="convList" class="list num"></div>
+  <div class="foot">
+    <label class="room-pick"><span>Room</span><select id="roomSelect" aria-label="Room: the folder new chats open in"></select></label>
+    <button id="voiceToggle" class="voice" type="button"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 4.5v3h2l2.5 2v-7l-2.5 2zM8 4.2a2.5 2.5 0 0 1 0 3.6M9.6 2.8a4.6 4.6 0 0 1 0 6.4"></path></svg><span id="voiceLabel"></span></button>
+    <button id="permToggle" class="voice perm" type="button"><i aria-hidden="true"></i><span id="permLabel"></span></button>
+    <button id="autoOpen" class="voice" type="button"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM6 3.6V6l1.7 1"></path></svg><span>Automations</span></button>
+    <button id="mapOpen" class="voice live-btn" type="button" title="What is working right now (⌘L)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 3a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M1 9a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M8 6a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M3.9 3.6l4.2 1.8M3.9 8.4l4.2-1.8"></path></svg><span>Live</span><i class="live-dot" aria-hidden="true"></i></button>
+  </div>
+</aside>
+
+<div id="opening" class="screen">
+  <section class="clock">
+    <div id="clock" class="time num"></div>
+    <div id="date" class="date"></div>
+  </section>
+
+  <button id="needsToggle" class="needs-toggle" type="button" aria-expanded="false" aria-controls="rightcol">
+    <span>Needs you</span><span id="needsToggleCount" class="num"></span>
+  </button>
+
+  <div id="rightcol" class="rightcol">
+    <section class="needs" aria-label="Needs you">
+      <div class="head"><span class="label">Needs you</span><span id="needsCount" class="label num"></span></div>
+      <div id="needsList" class="needs-list"></div>
+    </section>
+    <section class="plan" aria-label="Plan">
+      <div class="label">Plan</div>
+      <div class="gauge num"><b>5 hours</b><i><u data-bar="five"></u></i><span data-val="five"></span></div>
+      <div class="gauge num"><b>Week</b><i><u data-bar="week"></u></i><span data-val="week"></span></div>
+      <div id="usageLine" class="usage-line num glm-line"></div>
+      <div class="usage-line num glm-line" data-glm-line></div>
+      <div data-engine-lines></div>
+    </section>
+  </div>
+
+  <section id="work" class="work" aria-label="In progress" hidden>
+    <div class="label">In progress</div>
+    <div id="workList" class="work-list"></div>
+  </section>
+
+  <div class="center">
+    <section class="speech">
+      <h1 id="greet"></h1>
+      <p id="status"></p>
+    </section>
+    <div id="openSlot" class="slot"></div>
+    <div class="say">
+      <div class="mic-note" role="status" hidden></div>
+      <div class="tray" hidden></div>
+      <div class="drop-hint" aria-hidden="true">Drop to attach</div>
+      <form id="openComposer" class="line">
+        <span class="caret" aria-hidden="true"></span>
+        <textarea rows="1" aria-label="Write to HQ" placeholder="Tell me"></textarea>
+        <span class="rec" hidden><span class="rec-time num"></span><span class="rec-hint"></span></span>
+        <button type="button" class="effort" aria-haspopup="menu" aria-expanded="false"></button>
+        <button type="button" class="attach" aria-label="Attach files" title="Attach files. You can also drop them here or paste them."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6.62 10.13 10.5 6.15a2.12 2.12 0 0 0-3-3L2.08 7.59a3 3 0 0 0 4.24 4.24l4.34-4.34a1.5 1.5 0 0 0-2.12-2.12L4.21 9.58"></path></svg></button>
+        <button type="button" class="mic" aria-label="Voice message"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5a1.7 1.7 0 0 0-1.7 1.7v2.6a1.7 1.7 0 0 0 3.4 0V3.2A1.7 1.7 0 0 0 6 1.5zM2.8 5.6a3.2 3.2 0 0 0 6.4 0M6 8.8v1.7"></path></svg></button>
+        <button type="submit" class="send" aria-label="Send"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 12V2.4M2.8 6.4 7 2.2l4.2 4.2"></path></svg></button>
+      </form>
+      <div class="horizon"></div>
+      <div id="hints" class="hints"></div>
+    </div>
+  </div>
+</div>
+
+<div id="chat" class="screen" hidden>
+  <div class="col">
+    <header class="top">
+      <h1 id="chatTitle"></h1>
+      <div class="sub"><span id="chatBiz"></span><span id="chatDir" class="mono"></span><span id="planMini" class="plan-mini num"></span><span id="ctxMini" class="plan-mini num"></span><span id="permMini" class="plan-mini"></span><button id="linkBtn" class="link-btn" type="button">Linked session</button><button id="studioToggle" type="button" aria-controls="studio" aria-expanded="false" title="Studio (⌘⇧S)">Studio <span hidden></span></button></div>
+    </header>
+    <main id="transcript" class="talk" aria-live="polite"></main>
+    <div id="todoBox" class="todos" hidden></div>
+    <div id="ctxNote" class="limit" hidden></div>
+    <div id="chatSlot" class="slot"></div>
+    <section id="band" class="ask" aria-label="Approval request" hidden></section>
+    <div class="say chatin">
+      <div class="mic-note" role="status" hidden></div>
+      <div class="tray" hidden></div>
+      <div class="drop-hint" aria-hidden="true">Drop to attach</div>
+      <form id="chatComposer" class="line">
+        <textarea rows="1" aria-label="Write to HQ" placeholder="Reply to HQ"></textarea>
+        <span class="rec" hidden><span class="rec-time num"></span><span class="rec-hint"></span></span>
+        <button type="button" class="effort" aria-haspopup="menu" aria-expanded="false"></button>
+        <button type="button" class="attach" aria-label="Attach files" title="Attach files. You can also drop them here or paste them."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6.62 10.13 10.5 6.15a2.12 2.12 0 0 0-3-3L2.08 7.59a3 3 0 0 0 4.24 4.24l4.34-4.34a1.5 1.5 0 0 0-2.12-2.12L4.21 9.58"></path></svg></button>
+        <button type="button" class="mic" aria-label="Voice message"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5a1.7 1.7 0 0 0-1.7 1.7v2.6a1.7 1.7 0 0 0 3.4 0V3.2A1.7 1.7 0 0 0 6 1.5zM2.8 5.6a3.2 3.2 0 0 0 6.4 0M6 8.8v1.7"></path></svg></button>
+        <button type="submit" class="send" aria-label="Send"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 12V2.4M2.8 6.4 7 2.2l4.2 4.2"></path></svg><span class="stop-label">Stop</span></button>
+      </form>
+      <div class="horizon"></div>
+    </div>
+  </div>
+  <aside id="studio" aria-label="Studio" hidden></aside>
+  <aside class="side">
+    <div id="state" class="state" role="status">
+      <div id="stateNow" class="now"></div>
+      <p id="stateSub"></p>
+    </div>
+    <section class="plan" aria-label="Plan">
+      <div class="gauge num"><b>5 hours</b><i><u data-bar="five"></u></i><span data-val="five"></span></div>
+      <div class="gauge num"><b>Week</b><i><u data-bar="week"></u></i><span data-val="week"></span></div>
+      <div class="usage-line num glm-line" data-usage-line></div>
+      <div class="usage-line num glm-line" data-glm-line></div>
+      <div data-engine-lines></div>
+    </section>
+  </aside>
+</div>
+</body>
+</html>

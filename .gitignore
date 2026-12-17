@@ -1,0 +1,10 @@
+node_modules
+phone/.wrangler/
+*.app/
+dist/
+test-output/
+build/*.iconset/
+.DS_Store
+staged/
+dist-tmp/
+.cache/

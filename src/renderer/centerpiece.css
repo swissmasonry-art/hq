@@ -1,0 +1,41 @@
+.centerpiece {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  visibility: hidden;
+}
+.centerpiece.placed { visibility: visible; }
+[data-screen='term'] .centerpiece { visibility: hidden; }
+.centerpiece.gliding { transition: transform .6s cubic-bezier(.28, .75, .32, 1); }
+.centerpiece > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.centerpiece.moving > canvas {
+  animation: mascot-drift var(--drift-duration, 2.5s) ease-in-out infinite;
+}
+:root[data-engine='codex'] { --drift-x: .16px; --drift-y: -.24px; --drift-duration: 2.2s; }
+:root[data-engine='glm'] { --drift-y: -.64px; --drift-duration: 3.1s; }
+:root[data-engine='gemini'] { --drift-x: .21px; --drift-y: -.46px; --drift-duration: 2.8s; }
+:root[data-engine='free'] { --drift-x: -.36px; --drift-y: -.23px; --drift-duration: 3.3s; }
+:root[data-engine='codex-student'] { --drift-x: .16px; --drift-y: -.24px; --drift-duration: 2.4s; }
+:root[data-engine='perplexity'] { --drift-x: -.12px; --drift-y: -.52px; --drift-duration: 3.6s; } /* the owl hovers, slow */
+:root[data-engine='local'] { --drift-y: -.14px; --drift-duration: 1.6s; } /* the workstation hums, small and quick */
+@keyframes mascot-drift {
+  50% { transform: translate(var(--drift-x, 0), var(--drift-y, -.31px)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer-open #plan .eng-pix, :root:not(.asleep) .plan .eng-pix {
+    animation: usage-drift 1.9s ease-in-out infinite;
+  }
+  @keyframes usage-drift { 50% { transform: translateY(-1px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .centerpiece.gliding { transition: none; }
+  .centerpiece.moving > canvas { animation: none; }
+}

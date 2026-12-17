@@ -1,0 +1,4 @@
+{
+  "owner": "Sam",
+  "engines": ["claude", "codex", "gemini", "free", "local"]
+}

@@ -1,0 +1,1 @@
+{"name":"hq-phone","private":true,"type":"module","scripts":{"build":"sh build.sh","dev":"sh build.sh && wrangler dev --port 8787 --ip 127.0.0.1"},"devDependencies":{"wrangler":"^4.158.0"}}

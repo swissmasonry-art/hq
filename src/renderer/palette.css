@@ -1,0 +1,68 @@
+.palette-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 16px;
+  -webkit-app-region: no-drag;
+}
+.palette-overlay[open] { display: grid; place-items: center; }
+.palette-overlay::backdrop { background: rgb(0 0 0 / .5); }
+.palette-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: 60vh;
+  overflow: hidden;
+  border: 1px solid var(--hair-2);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--room), var(--ink) 4%);
+  box-shadow: 0 24px 72px rgb(0 0 0 / .7);
+  animation: palette-in 140ms var(--ease) both;
+}
+@keyframes palette-in { from { opacity: 0; transform: scale(.98); } }
+html.asleep .palette-panel { animation: none; }
+@media (prefers-reduced-motion: reduce) { .palette-panel { animation: none; } }
+.palette-query {
+  flex: none;
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  outline: none;
+  font: 500 17px var(--text);
+  color: inherit;
+  background: transparent;
+  caret-color: var(--accent);
+}
+.palette-query::placeholder { color: var(--ink-2); }
+.palette-results { overflow: auto; min-height: 0; overscroll-behavior: contain; padding: 6px; }
+.palette-group + .palette-group { border-top: 1px solid var(--hair); margin-top: 6px; padding-top: 4px; }
+.palette-heading {
+  padding: 7px 12px 5px;
+  color: var(--ink-2);
+  font: 11px var(--mono);
+}
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.palette-row[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.palette-row[aria-disabled='true'] { color: var(--ink-2); cursor: default; }
+.palette-mark { flex: none; width: 18px; height: 18px; text-align: center; color: var(--ink-2); }
+.palette-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-label mark { color: var(--ink); background: none; font-weight: 800; text-decoration: underline var(--accent); }
+.palette-hint { margin-left: auto; max-width: 46%; color: var(--ink-2); font: 11px var(--mono); text-align: right; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.palette-hint:empty, .palette-status:empty { display: none; }
+.palette-status { padding: 0 18px 14px; color: var(--ink-2); }
