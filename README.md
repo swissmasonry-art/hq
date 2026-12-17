@@ -34,7 +34,8 @@ room's `CLAUDE.md` tells the agent what to do there.
 - Optional: a free Cloudflare account for the phone page.
 
 ## Set it up
-The easy way: open Claude Code in this folder and say **"set up my HQ"**. The `hq-setup` skill asks what you have
+Clone this repository (GitHub's green **Code** button), open a terminal in its folder, run `claude`, and say
+**"set up my HQ"**. The `hq-setup` skill asks what you have
 (engines, businesses, phone), builds your rooms, installs the app and deploys your phone page.
 By hand: [SETUP.md](SETUP.md).
 
